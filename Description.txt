@@ -1,1 +1,1 @@
-عبد الجليل | تقرأ الأداة المحاور المستقيمة والمنحنية ومتعددة الأجزاء من ملف DWG وتحوّلها إلى محاور Revit قابلة للتعديل. تدعم البلوكات المتداخلة ومسارات Polyline المفتوحة من غير Explode أو CSV.
+Preview and create native Revit grids from DWG files, including nested blocks and open polylines. One Windows installer for Revit 2021–2027.

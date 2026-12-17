@@ -1,46 +1,33 @@
-# Abduljalil-Grids-DWG
+# Abduljalil Grids DWG
 
-[تحميل ملف التثبيت لويندوز • Revit 2021–2027](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/raw/refs/heads/main/Abduljalil-Grids-DWG-Setup.exe)
+Create editable Revit grids from a DWG drawing. Preview the layout, check names and placement, then choose which grids to create.
 
-## ‎عبد الجليل | رسم المحاور من الكاد
+**[Download the Windows installer](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/raw/refs/heads/main/Abduljalil-Grids-DWG-Setup.exe)** · [Verify SHA-256](SHA256SUMS.txt)
 
-عبد الجليل | تقرأ الأداة المحاور المستقيمة والمنحنية ومتعددة الأجزاء من ملف DWG وتحوّلها إلى محاور Revit قابلة للتعديل. تدعم البلوكات المتداخلة ومسارات Polyline المفتوحة من غير Explode أو CSV.
+## User guides
 
-## التوافق
+[English guide](docs/Guide-EN.md) · [Arabic guide](docs/Guide-AR.md)
 
-Windows x64 • Revit 2021–2027 • AutoCAD مع Core Console في مسار التثبيت الافتراضي. تم بناء نسخة لكل سنة. يلزم اختبار التشغيل داخل كل إصدار على مشروع تجريبي.
+## About
 
-## التثبيت
+The add-in reads a temporary copy of your drawing with AutoCAD Core Console. It recognizes labelled grid lines and open polylines, including supported geometry inside nested blocks. You can review straight, curved and multi-segment grids without exploding blocks or preparing a CSV file.
 
-اقفل ريفيت وشغّل Abduljalil-Grids-DWG-Setup.exe. اختار الإصدارات المطلوبة واضغط Install selected. لو التثبيت في مسار مخصص اختار السنة يدويًا. الملف غير موقّع. لو عندك النسخة المستقلة القديمة انقلها لمكان احتياطي قبل التحديث.
+## Requirements
 
-## طريقة الاستخدام
+- Windows x64 and an editable Revit project.
+- Revit 2021–2027. One unsigned installer includes a separate build for each year.
+- AutoCAD with Core Console installed in the standard Autodesk folder.
 
-1. افتح مشروع قابل للتعديل ثم اختار Add-Ins → External Tools → Abduljalil-Grids-DWG وحدّد ملف DWG.
+The installer has passed temporary installation and duplicate-installation checks for all seven targets. In-Revit testing is still pending across the full version range. Try a copy of your project first.
 
-2. اختار المسقط من Grid group وراجع طبقة المحاور وأبعاد المجموعة.
+## Build from source
 
-3. اختار وحدة الرسم الفعلية من DWG unit وقارن مسافة معروفة.
+On Windows, use PowerShell 7.6 with .NET Framework 4.8 and .NET Desktop Runtimes 8 and 10. Run these commands from the repository root.
 
-4. اختار Centre on internal origin لتوسيط المحاور أو Keep DWG coordinates للاحتفاظ بالإحداثيات.
+```powershell
+./References.ps1
+./Build.ps1
+./Package.ps1
+```
 
-5. راجع الأسماء والأجزاء والفجوات البرتقالية. لو اسم محور موجود بالفعل، غيّر الاسم أو ألغِ اختياره.
-
-6. حدّد الصفوف من Use واضغط Review in Revit. راجع الملخص واضغط Yes للتنفيذ أو Cancel للتراجع. احفظ المشروع بعد المراجعة.
-
-## حدود القراءة
-
-يلزم وجود دوائر تسميات مقروءة عند الطرفين. المسار المغلق أو المائل خارج مستوى XY غير مدعوم. راجع أي توصيل مستنتج قبل الموافقة.
-
-## الإزالة
-
-اقفل ريفيت وانقل ملف AbduljalilGridsDWG.addin ومجلد AbduljalilGridsDWG من %APPDATA%\Autodesk\Revit\Addins\YYYY لمكان احتياطي. استبدل YYYY بسنة الإصدار.
-
-
-
-
-
-## إعادة البناء
-
-على Windows x64 باستخدام PowerShell 7.6 و.NET Desktop Runtime 8 و10 و.NET Framework 4.8، شغّل References.ps1 ثم Build.ps1 ثم Package.ps1 من جذر المستودع. مراجع Nice3point من NuGet تُستخدم للبناء فقط. اختبار التثبيت بيشتغل في مجلد مؤقت ولا يختبر فتح ريفيت.
-
+The build uses Nice3point API references from NuGet. The installer includes the add-in and its About page, without the reference assemblies.
