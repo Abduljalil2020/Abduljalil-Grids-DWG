@@ -2,7 +2,11 @@
 
 Create editable Revit grids from a DWG drawing. Preview the layout, check names and placement, then choose which grids to create.
 
-**[Download the Windows installer](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/raw/refs/heads/main/Abduljalil-Grids-DWG-Setup.exe)** · [Verify SHA-256](SHA256SUMS.txt)
+**[Download v1.1.0 for Windows](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v1.1.0/Abduljalil-Grids-DWG-Setup.exe)** · [Verify SHA-256](SHA256SUMS.txt)
+
+## What's new in v1.1.0
+
+Review grids across layers, inspect gaps before connecting them and switch between English and right-to-left Arabic. Setup can remove the add-in for individual Revit versions. Close Revit and uninstall the previous version for the selected years before reinstalling.
 
 ## User guides
 
@@ -18,7 +22,7 @@ The add-in reads a temporary copy of your drawing with AutoCAD Core Console. It 
 - Revit 2021–2027. One unsigned installer includes a separate build for each year.
 - AutoCAD with Core Console installed in the standard Autodesk folder.
 
-The installer has passed temporary installation and duplicate-installation checks for all seven targets. In-Revit testing is still pending across the full version range. Try a copy of your project first.
+The installer has passed temporary installation and duplicate-installation checks for all seven targets. The preview and language switch were tested in Revit 2025. Other Revit versions still need in-app testing. Try a copy of your project first.
 
 ## Build from source
 
