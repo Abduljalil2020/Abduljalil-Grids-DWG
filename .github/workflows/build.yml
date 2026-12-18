@@ -15,6 +15,7 @@ jobs:
       - name: Build and test seven targets
         shell: pwsh
         run: |
+          ./Tests/Detection.ps1
           ./References.ps1
           ./Build.ps1
           ./Package.ps1

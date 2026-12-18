@@ -1,6 +1,14 @@
 # Abduljalil Grids DWG | User guide
 
-[Arabic guide](Guide-AR.md) · [Download installer](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/raw/refs/heads/main/Abduljalil-Grids-DWG-Setup.exe)
+[Arabic guide](Guide-AR.md) · [Download installer](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v1.1.0/Abduljalil-Grids-DWG-Setup.exe)
+
+## Review a drawing in v1.1.0
+
+You can use a foundation plan with other geometry. Keep the grid labels in matching circles at both ends. Auto Detect groups intersecting axes and can combine axes from separate layers. If several plans appear, compare their coordinates and overall dimensions with the DWG. Hover over **Source / parts** to check the original layer.
+
+Set the group, unit and placement before editing names. Changing any of these resets your edits. Switching language keeps them. In Arabic, the table reads right to left and the drawing keeps its original orientation.
+
+**Example** — If the preview finds 20 grids and grid 2 is orange, only 19 are selected. Check the missing segment in CAD. If a straight connection is correct, tick grid 2 and confirm the gap warning. Otherwise leave it unchecked and correct the DWG before importing it.
 
 ## Install or update
 
@@ -21,6 +29,8 @@
 
 Check that AutoCAD Core Console is in the standard Autodesk installation folder. Look for readable labels in circles at both ends of the axes. Closed polylines, splines and geometry tilted out of the XY plane are unsupported. Check dynamic or clipped blocks individually.
 
-## Remove
+## Language and removal
 
-Close Revit. Move both `AbduljalilGridsDWG.addin` and the `AbduljalilGridsDWG` folder out of `%APPDATA%\Autodesk\Revit\Addins\YYYY`. Replace YYYY with the Revit year. Keep the files as a backup.
+Use the العربية / English switch in Setup or the grid preview. Switching languages preserves your grid choices and edited names. The About page remains in English. Orange gap rows start unchecked. Select a row only after verifying the proposed connection.
+
+Close Revit, run the installer, select the years to remove, click **Uninstall selected** and confirm. Only the grid command, its registration and its About file are removed. The language preference is retained.

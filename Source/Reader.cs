@@ -46,6 +46,7 @@ public record Pt(double X,double Y){
 }
 public record Edge(Pt A,Pt B,string Path,double Bulge);
 public class Axis{
+ public string SourceLayer;
  public IEnumerable<Pt> Sample(){
  yield return P[0];
  for(int i=1;i<P.Count;i++){
@@ -82,6 +83,7 @@ public class Scan{
  var circles=all.Where(x=>x[0]=="CIRCLE"&&x[9]!="").Select(x=>(p:Pt.Parse(x[5]),r:Pt.Num(x[9]))).Where(c=>c.r>0).ToList();
  var bubbles=circles.Select(c=>(c.p,c.r,n:texts.Where(t=>Math.Abs(t.p.X-c.p.X)<1.4*c.r&&Math.Abs(t.p.Y-c.p.Y)<1.2*c.r).OrderBy(t=>t.p.D(c.p)).Select(t=>t.s).FirstOrDefault())).Where(b=>b.n!=null).ToList();
  if(bubbles.Count<4)return;
+ var unpaired=new List<(string layer,Axis axis)>();
  foreach(var layer in all.Where(x=>x[0]=="LINE").GroupBy(x=>x[1])){
  var lines=layer.Select(x=>new Edge(Pt.Parse(x[5]),Pt.Parse(x[6]),x[3],x[4]==""?0:Pt.Num(x[4]))).Where(l=>l.A.D(l.B)>1e-7).ToList();
  var arcs=new Dictionary<(Pt,Pt),double>();foreach(var seg in lines.Where(seg=>seg.Bulge!=0)){arcs[(seg.A,seg.B)]=seg.Bulge;arcs[(seg.B,seg.A)]=-seg.Bulge;} var ends=new List<(string n,double r,List<Pt> p)>();
@@ -106,23 +108,64 @@ public class Scan{
  if(gap){
  var q=opp.p.Last();if(b.D(q)>.15*a.D(opp.p[0])||b.D(q)<.001*t.r||((b.X-a.X)*(q.X-b.X)+(b.Y-a.Y)*(q.Y-b.Y))<=0)continue;
  t.p.AddRange(opp.p.AsEnumerable().Reverse());}
- ends.Remove(opp);axes.Add(new Axis{Name=t.n,Original=t.n,P=t.p,Bulges=t.p.Zip(t.p.Skip(1),(u,v)=>arcs.TryGetValue((u,v),out var arcValue)?arcValue:0d).ToList(),Gap=gap});
+ ends.Remove(opp);axes.Add(new Axis{SourceLayer=layer.Key,Name=t.n,Original=t.n,P=t.p,Bulges=t.p.Zip(t.p.Skip(1),(u,v)=>arcs.TryGetValue((u,v),out var arcValue)?arcValue:0d).ToList(),Gap=gap});
  }
- while(axes.Count>0){
- var pl=new Plan{Layer=layer.Key};pl.Axes.Add(axes[0]);axes.RemoveAt(0);
- for(int i=0;i<pl.Axes.Count;i++){
- var a=pl.Axes[i];foreach(var b in axes.Where(b=>a.Vertical!=b.Vertical&&Cross(a,b)).ToArray()){pl.Axes.Add(b);axes.Remove(b);}}
- if(pl.Axes.Count<2)continue;
+ // Preserve complete single-layer layouts. Only combine remaining axes across layers.
+ var groups=Clusters(axes);
+ foreach(var group in groups){
+  if(group.Count==1)unpaired.Add((layer.Key,group[0]));
+  else AddPlan(layer.Key,group);
+ }
+ }
+ var byAxis=unpaired.ToDictionary(t=>t.axis,t=>t.layer);
+ foreach(var group in Clusters(unpaired.Select(t=>t.axis).ToList())){
+  if(group.Count<2)continue;
+  var names=group.Select(a=>byAxis[a]).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x);
+  AddPlan(string.Join(" + ",names),group);
+ }
+ Plans=Plans.OrderByDescending(p=>p.Axes.Count).ToList();
+ }
+ void AddPlan(string layers,List<Axis> axes){
+ var pl=new Plan{Layer=layers,Axes=axes};
  pl.Axes=pl.Axes.OrderBy(a=>a.Vertical?0:1).ThenBy(a=>a.Vertical?a.P.Average(p=>p.X):-a.P.Average(p=>p.Y)).ToList();
  var reserved=pl.Axes.Select(a=>a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
  var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  foreach(var a in pl.Axes)if(!seen.Add(a.Name)){int i=1;while(reserved.Contains(a.Name+i)||seen.Contains(a.Name+i))i++;a.Name+=i;seen.Add(a.Name);}
  Plans.Add(pl);
  }
+ static IEnumerable<List<Axis>> Clusters(List<Axis> axes){
+ var paths=axes.Select(a=>a.Sample().ToArray()).ToArray();
+ var bounds=paths.Select(p=>(x:p.Min(v=>v.X),y:p.Min(v=>v.Y),r:p.Max(v=>v.X),t:p.Max(v=>v.Y))).ToArray();
+ var seen=new bool[axes.Count];
+ for(int s=0;s<axes.Count;s++){
+  if(seen[s])continue;
+  var component=new List<int>{s};seen[s]=true;
+  for(int k=0;k<component.Count;k++){
+   int i=component[k];var a=bounds[i];
+   for(int j=0;j<axes.Count;j++){
+    if(seen[j])continue;
+    var b=bounds[j];
+    if(a.r<b.x||b.r<a.x||a.t<b.y||b.t<a.y)continue;
+    if(!Cross(paths[i],paths[j]))continue;
+    seen[j]=true;component.Add(j);
+   }
+  }
+  yield return component.Select(i=>axes[i]).ToList();
  }
- Plans=Plans.OrderByDescending(p=>p.Axes.Count).ToList();
  }
- static bool Cross(Axis a,Axis b)=>a.P.Min(p=>p.X)<=b.P.Max(p=>p.X)&&b.P.Min(p=>p.X)<=a.P.Max(p=>p.X)&&a.P.Min(p=>p.Y)<=b.P.Max(p=>p.Y)&&b.P.Min(p=>p.Y)<=a.P.Max(p=>p.Y);
+ // Use the preview chords for curves. The original bulges remain intact for Revit.
+ static bool Cross(Pt[] a,Pt[] b){
+ for(int i=1;i<a.Length;i++)for(int j=1;j<b.Length;j++){
+  var p=a[i-1];var q=b[j-1];
+  double x=a[i].X-p.X,y=a[i].Y-p.Y,u=b[j].X-q.X,v=b[j].Y-q.Y;
+  double det=x*v-y*u;
+  if(Math.Abs(det)<=1e-9*Math.Sqrt((x*x+y*y)*(u*u+v*v)))continue;
+  double dx=q.X-p.X,dy=q.Y-p.Y;
+  double t=(dx*v-dy*u)/det,h=(dx*y-dy*x)/det;
+  if(t>=-1e-9&&t<=1+1e-9&&h>=-1e-9&&h<=1+1e-9)return true;
+ }
+ return false;
+ }
  void FindLevels(List<string[]> all){
  var dims=all.Where(x=>x[0]=="DIMENSION"&&x[7]!=""&&x[8]!=""&&x[4]!=""&&(x[2]==""||x[2]=="<>")).Select(x=>(layer:x[1],x:Pt.Parse(x[5]).X,a:Pt.Parse(x[7]).Y,b:Pt.Parse(x[8]).Y,n:Pt.Num(x[4]))).Where(d=>d.n>0&&Math.Abs(Math.Abs(d.a-d.b)-d.n)<Math.Max(.000001,d.n*.000001)).ToList();
  foreach(var group in dims.GroupBy(d=>(d.layer,X:Math.Round(d.x,4)))){
@@ -139,8 +182,3 @@ public class Scan{
  }
 }
 }
-
-
-
-
-
