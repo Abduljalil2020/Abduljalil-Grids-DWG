@@ -46,7 +46,7 @@ public record Pt(double X,double Y){
 }
 public record Edge(Pt A,Pt B,string Path,double Bulge);
 public class Axis{
- public string SourceLayer;
+ public string SourceLayer; public bool Inferred;
  public IEnumerable<Pt> Sample(){
  yield return P[0];
  for(int i=1;i<P.Count;i++){
@@ -74,7 +74,10 @@ public class Section{
 }
 public class Scan{
  public List<Plan> Plans=new();public List<Section> Sections=new();public string Unit;public string Stats="";
- public Scan(string[] rows,bool grid){
+ public string[] Raw; readonly bool singles,anonymous;
+ public Scan(string[] rows,bool grid):this(rows,grid,false,false){}
+ public Scan(string[] rows,bool grid,bool oneEnd,bool unnamed){
+ Raw=rows;singles=oneEnd;anonymous=unnamed;
  Unit=rows[0];if(rows.Last().StartsWith("INFO|")){var t=rows.Last().Split((char)124);Stats=$"Blocks: {t[1]}   |   Open polylines: {t[2]}   |   Unsupported items: {t[3]}";}var all=rows.Skip(1).Select(x=>x.Split('|')).Where(x=>x.Length==11).ToList();
  if(grid)FindPlans(all);else {try{FindPlans(all);}catch(InvalidOperationException){} FindLevels(all);}
  }
@@ -82,7 +85,7 @@ public class Scan{
  var texts=all.Where(x=>x[0].EndsWith("TEXT")&&Regex.IsMatch(x[2].Trim(),@"^[\p{L}\d._'-]{1,10}$")).Select(x=>(p:Pt.Parse(x[5]),s:x[2].Trim())).ToList();
  var circles=all.Where(x=>x[0]=="CIRCLE"&&x[9]!="").Select(x=>(p:Pt.Parse(x[5]),r:Pt.Num(x[9]))).Where(c=>c.r>0).ToList();
  var bubbles=circles.Select(c=>(c.p,c.r,n:texts.Where(t=>Math.Abs(t.p.X-c.p.X)<1.4*c.r&&Math.Abs(t.p.Y-c.p.Y)<1.2*c.r).OrderBy(t=>t.p.D(c.p)).Select(t=>t.s).FirstOrDefault())).Where(b=>b.n!=null).ToList();
- if(bubbles.Count<4)return;
+ if(!singles&&!anonymous&&bubbles.Count<4)return;
  var unpaired=new List<(string layer,Axis axis)>();
  foreach(var layer in all.Where(x=>x[0]=="LINE").GroupBy(x=>x[1])){
  var lines=layer.Select(x=>new Edge(Pt.Parse(x[5]),Pt.Parse(x[6]),x[3],x[4]==""?0:Pt.Num(x[4]))).Where(l=>l.A.D(l.B)>1e-7).ToList();
@@ -103,23 +106,34 @@ public class Scan{
  while(ends.Count>0){
  var t=ends[0];ends.RemoveAt(0);var a=t.p[0];var b=t.p.Last();
  var opp=ends.Where(o=>o.n==t.n&&Math.Abs(o.r-t.r)<t.r*.2&&a.D(o.p[0])>4*t.r&&(b.D(o.p[0])<t.r*.001||((b.X-a.X)*(o.p.Last().X-o.p[0].X)+(b.Y-a.Y)*(o.p.Last().Y-o.p[0].Y))<0)).OrderBy(o=>b.D(o.p[0])<t.r*.001?0:b.D(o.p.Last())).FirstOrDefault();
- if(opp.p==null)continue;
+ if(opp.p==null){
+ if(singles)axes.Add(new Axis{SourceLayer=layer.Key,Name=t.n,Original=t.n,P=t.p,Inferred=true,Bulges=t.p.Zip(t.p.Skip(1),(u,v)=>arcs.TryGetValue((u,v),out var val)?val:0d).ToList()});
+ continue;
+ }
  if(opp.p.Last().D(a)<1.0*t.r&&opp.p.Count>t.p.Count){t.p.Clear();t.p.AddRange(opp.p.AsEnumerable().Reverse());b=t.p.Last();} bool gap=b.D(opp.p[0])>t.r*.8;
  if(gap){
  var q=opp.p.Last();if(b.D(q)>.15*a.D(opp.p[0])||b.D(q)<.001*t.r||((b.X-a.X)*(q.X-b.X)+(b.Y-a.Y)*(q.Y-b.Y))<=0)continue;
  t.p.AddRange(opp.p.AsEnumerable().Reverse());}
  ends.Remove(opp);axes.Add(new Axis{SourceLayer=layer.Key,Name=t.n,Original=t.n,P=t.p,Bulges=t.p.Zip(t.p.Skip(1),(u,v)=>arcs.TryGetValue((u,v),out var arcValue)?arcValue:0d).ToList(),Gap=gap});
  }
+ if(anonymous){
+ var usedEdges=new HashSet<(Pt,Pt)>();
+ foreach(var ax in axes)for(int i=1;i<ax.P.Count;i++){usedEdges.Add((ax.P[i-1],ax.P[i]));usedEdges.Add((ax.P[i],ax.P[i-1]));}
+ int id=0;
+ foreach(var l in lines.Where(v=>!usedEdges.Contains((v.A,v.B)))){
+ if(++id>600)throw new InvalidOperationException("Select a smaller grid layer / اختر طبقة محاور أصغر");
+ axes.Add(new Axis{SourceLayer=layer.Key,Original="?",Name="G"+id,P=new(){l.A,l.B},Bulges=new(){l.Bulge},Inferred=true});
+ }}
  // Preserve complete single-layer layouts. Only combine remaining axes across layers.
  var groups=Clusters(axes);
  foreach(var group in groups){
-  if(group.Count==1)unpaired.Add((layer.Key,group[0]));
-  else AddPlan(layer.Key,group);
+  if(group.Count==1&&!anonymous&&!singles)unpaired.Add((layer.Key,group[0]));
+  else if(anonymous||singles)unpaired.AddRange(group.Select(ax=>(layer.Key,ax)));else AddPlan(layer.Key,group);
  }
  }
  var byAxis=unpaired.ToDictionary(t=>t.axis,t=>t.layer);
  foreach(var group in Clusters(unpaired.Select(t=>t.axis).ToList())){
-  if(group.Count<2)continue;
+  if(group.Count<2&&!anonymous&&!singles)continue;
   var names=group.Select(a=>byAxis[a]).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x);
   AddPlan(string.Join(" + ",names),group);
  }

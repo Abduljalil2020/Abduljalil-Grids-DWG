@@ -24,18 +24,30 @@ public abstract class Tool:IExternalCommand {
  protected abstract string Apply(Document d);
  public Result Execute(ExternalCommandData data,ref string message,ElementSet elements){
  var d=data.Application.ActiveUIDocument?.Document;
- if(d==null||d.IsFamilyDocument||d.IsReadOnly){TaskDialog.Show("Abduljalil-Grids-DWG",AJLanguage.T("Open an editable project.","افتح مشروعًا قابلًا للتعديل."));return Result.Cancelled;}
+ if(d==null||d.IsFamilyDocument||d.IsReadOnly){TaskDialog.Show(GridVersion.Title,AJLanguage.T("Open an editable project.","افتح مشروعًا قابلًا للتعديل."));return Result.Cancelled;}
  try{using var tx=new Transaction(d,"Abduljalil-Grids-DWG - "+GetType().Name);tx.Start();var result=Apply(d);d.Regenerate();
- var confirm=new TaskDialog("Abduljalil-Grids-DWG"){MainInstruction=d.Title+" | "+AJLanguage.T(GetType().Name,"مراجعة المحاور"),MainContent=result+AJLanguage.T("\nApply these changes? You can Undo before saving.","\nهل تريد تطبيق التعديلات؟ يمكن التراجع قبل الحفظ."),CommonButtons=TaskDialogCommonButtons.Yes|TaskDialogCommonButtons.Cancel,DefaultButton=TaskDialogResult.Cancel};
+ var confirm=new TaskDialog(GridVersion.Title){MainInstruction=d.Title+" | "+AJLanguage.T(GetType().Name,"مراجعة المحاور"),MainContent=result+AJLanguage.T("\nApply these changes? You can Undo before saving.","\nهل تريد تطبيق التعديلات؟ يمكن التراجع قبل الحفظ."),CommonButtons=TaskDialogCommonButtons.Yes|TaskDialogCommonButtons.Cancel,DefaultButton=TaskDialogResult.Cancel};
  if(confirm.Show()!=TaskDialogResult.Yes){tx.RollBack();return Result.Cancelled;}
  return tx.Commit()==TransactionStatus.Committed?Result.Succeeded:Result.Cancelled;
- }catch(OperationCanceledException){return Result.Cancelled;}catch(Exception e){TaskDialog.Show("Abduljalil-Grids-DWG",AJLanguage.T("Changes cancelled.\n","أُلغيت التعديلات.\n")+LocalError(e.Message));return Result.Cancelled;}
+ }catch(OperationCanceledException){return Result.Cancelled;}catch(Exception e){TaskDialog.Show(GridVersion.Title,AJLanguage.T("Changes cancelled.\n","أُلغيت التعديلات.\n")+LocalError(e.Message));return Result.Cancelled;}
  }
 }
 [Transaction(TransactionMode.Manual)]public class Grids:Tool {
  protected override string Apply(Document d){
- var rows=Preview.Pick(true);
- return Create(d,rows);} public static string Create(Document d,string[][] rows){ var type=All<GridType>(d).First().Id;SketchPlane plane=null;
+ var rows=Preview.Pick(true,out var cfg);if(cfg.Only)throw new OperationCanceledException();var message=Model.Run(d,rows,cfg,true);if(cfg.Compare){TaskDialog.Show(GridVersion.Title,message);throw new OperationCanceledException();}return message;} public static string Create(Document d,string[][] rows)=>CreateConfigured(d,rows,0);
+ internal static string CreateConfigured(Document d,string[][] rows,int bubbles){
+ var types=All<GridType>(d);var original=types.First();var type=original.Id;
+ if(bubbles>0&&rows.GroupBy(r=>r[0]).Any(g=>g.Count()>1)){
+ int first=(bubbles==1||bubbles==2)?1:0,second=(bubbles==1||bubbles==3)?1:0;
+ Parameter Flag(GridType t,bool start)=>t.get_Parameter(start?BuiltInParameter.GRID_BUBBLE_END_1:BuiltInParameter.GRID_BUBBLE_END_2)??t.get_Parameter(start?BuiltInParameter.DATUM_BUBBLE_END_1:BuiltInParameter.DATUM_BUBBLE_END_2);
+ string prefix="AJ Grid "+first+second+" - "+original.Id;
+ var chosen=types.FirstOrDefault(t=>(t.Id==original.Id||t.Name==prefix)&&Flag(t,true)?.AsInteger()==first&&Flag(t,false)?.AsInteger()==second);
+ if(chosen!=null)type=chosen.Id;
+ else if(Flag(original,true)?.IsReadOnly==false&&Flag(original,false)?.IsReadOnly==false){
+ var label=prefix;int n=1;while(types.Any(t=>t.Name==label))label=prefix+" ("+(n++)+")";
+ var copy=(GridType)original.Duplicate(label);Flag(copy,true).Set(first);Flag(copy,false).Set(second);type=copy.Id;d.Regenerate();
+ }}
+ SketchPlane plane=null;
  var existing=All<Grid>(d);var names=new List<string>();
  foreach(var group in rows.GroupBy(x=>x[0],StringComparer.OrdinalIgnoreCase)){
  if(existing.Any(g=>string.Equals(g.Name,group.Key,StringComparison.OrdinalIgnoreCase)))throw new Exception(AJLanguage.T("Existing grid: ","محور موجود بالفعل: ")+group.Key);

@@ -22,5 +22,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Revit-2021-2027
-          path: '*-Setup.exe'
+          path: |
+            AJ-GRIDS-v*-Setup.exe
+            AJ-GRIDS-v*-Exporter.exe
+            SHA256SUMS.txt
           if-no-files-found: error

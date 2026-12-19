@@ -1,6 +1,6 @@
-# Abduljalil Grids DWG | Development roadmap
+# AJ GRIDS | Development roadmap
 
-Agreed scope for the next iteration. This is a plan, not a release announcement.
+Historical planning notes for v2.0.0. See the [user guide](docs/Guide-EN.md) for released features and limitations.
 
 ## Current baseline
 
@@ -33,7 +33,7 @@ The Revit command reads model-space DWG geometry through AutoCAD Core Console, g
 
 ## Product scope
 
-- Abduljalil Grids DWG owns DWG grid extraction, grid creation, comparison and export.
+- AJ GRIDS owns DWG grid extraction, grid creation, comparison and export.
 - Abduljalil Levels DWG owns elevation extraction and level creation.
 - Abduljalil Datum Manager owns formatting existing grids and levels across views, including manually created elements. Reuse formatting logic where appropriate without requiring another installation.
 
