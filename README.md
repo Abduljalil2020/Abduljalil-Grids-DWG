@@ -1,10 +1,18 @@
-# Abduljalil Grids DWG
+<img src="assets/AJ-GRIDS.png" width="110" alt="AJ GRIDS logo">
+
+# AJ GRIDS
 
 Create editable Revit grids from a DWG drawing. Preview the layout, check names and placement, then choose which grids to create.
 
-**[Download v1.1.0 for Windows](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v1.1.0/Abduljalil-Grids-DWG-Setup.exe)** · [Verify SHA-256](SHA256SUMS.txt)
+**[Download for Windows · v2.0.0](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.0/AJ-GRIDS-v2.0.0-Setup.exe)** · [Verify SHA-256](SHA256SUMS.txt)
 
-## What's new in v1.1.0
+[Standalone DWG exporter · v2.0.0](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.0/AJ-GRIDS-v2.0.0-Exporter.exe)
+
+## What's new in v2.0.0
+
+Choose source layers, drag across a group to select grids, check duplicates and rename selected axes. Use **Output & sheets** to compare with Revit, update matching straight grids, generate a dimensioned sheet or export a clean DWG. The standalone exporter requires AutoCAD Core Console and the standard acadiso.dwt template.
+
+In **Output & sheets**, choose **Both ends** for plan and elevation bubbles separately. Elevation alignment can adjust the view scale and extend level lines to leave space around the outer grids. Review the sheet and view scales before printing.
 
 Review grids across layers, inspect gaps before connecting them and switch between English and right-to-left Arabic. Setup can remove the add-in for individual Revit versions. Close Revit and uninstall the previous version for the selected years before reinstalling.
 
