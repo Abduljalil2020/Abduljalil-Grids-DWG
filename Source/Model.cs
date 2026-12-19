@@ -46,6 +46,8 @@ public static class Model {
  var selected=new List<Grid>();double tol=Math.Max(1e-6,cfg.Tolerance/304.8);
  var names=new HashSet<string>(rows.Select(r=>r[0]),StringComparer.OrdinalIgnoreCase);
  var blocked=false;
+ var repairPlan=d.ActiveView as ViewPlan;
+ var scaled=new List<(Grid grid,string[] row)>();
  foreach(var group in rows.GroupBy(r=>r[0])){
  var name=group.Key;var r=group.First();bool Eq(string n)=>string.Equals(n,name,StringComparison.OrdinalIgnoreCase);
  var multi=multis.FirstOrDefault(m=>Eq(m.Name));var grid=simple.FirstOrDefault(g=>Eq(g.Name));
@@ -65,17 +67,53 @@ public static class Model {
  if(group.Count()==1&&grid.Curve is Line ln&&Pt.Num(r[5])==0&&!grid.Pinned&&grid.GroupId==ElementId.InvalidElementId){
  var p=Point(r,1);var q=Point(r,3);var a=XY(ln.GetEndPoint(0));var b=XY(ln.GetEndPoint(1));
  if((q-p).DotProduct(b-a)<0){var tmp=p;p=q;q=tmp;}
+ // Only treat a complete 1000:1 match about the internal origin as a unit repair.
+ if(a.DistanceTo(p*1000)<.001 && b.DistanceTo(q*1000)<.001){
+ scaled.Add((grid,r));
+ report.Add(name+T(" • Revit is 1000× the DWG size"," • أبعاد ريفيت أكبر من الكاد ١٠٠٠ مرة"));
+ continue;
+ }
  var move=p-a;
  if((q-b).DistanceTo(move)<=tol&&move.GetLength()>1e-7){
  report.Add(name+" ΔX "+(move.X*304.8).ToString("0.##")+" ΔY "+(move.Y*304.8).ToString("0.##")+" mm");
  todo.Add(()=>ElementTransformUtils.MoveElement(d,grid.Id,move));continue;}}
- blocked=true;report.Add(name+T(" • locked, rotated or changed shape"," • مقفل أو تغيّر اتجاهه أو شكله"));
+  blocked=true;
+ report.Add(name+(grid.Pinned?T(" • pinned"," • مثبّت"):grid.GroupId!=ElementId.InvalidElementId?T(" • grouped"," • داخل مجموعة"):
+ group.Count()!=1||!(grid.Curve is Line)||Pt.Num(r[5])!=0?T(" • shape changed"," • اختلاف شكل المحور"):
+ T(" • length or direction changed"," • اختلاف الطول أو الاتجاه")));
+ }
+ if(scaled.Count>0){
+ if(!interactive&&repairPlan==null)repairPlan=All<ViewPlan>(d).FirstOrDefault(v=>!v.IsTemplate&&v.ViewType==ViewType.FloorPlan);
+ if(scaled.Count!=names.Count||scaled.Count<2||repairPlan==null){
+ blocked=true;report.Add(T("Open a plan and select a consistent set of at least two straight grids.","افتح مسقطًا وحدد محورين مستقيمين على الأقل لهما نفس فرق المقياس."));
+ }
+ if(!cfg.Update)report.Insert(0,T("Verify millimetres and placement. Enable Update matched straight grids to correct the scale on a copy.","راجع الملليمتر وموضع المحاور، وفعّل تحديث المحاور المستقيمة المطابقة لتصحيح المقياس على نسخة."));
  }
  if(cfg.Compare){
  report.AddRange(simple.Cast<Element>().Concat(multis).Where(g=>!names.Contains(g.Name)&&!used.Contains(g.Id)).Select(g=>T("Revit only • ","ريفيت فقط • ")+g.Name));
  return string.Join("\n",report);}
- if(blocked||(!cfg.Update&&todo.Count>0))throw new Exception(T("Review conflicts before applying.","راجع التعارضات قبل التنفيذ.")+"\n"+string.Join("\n",report));
+ if(blocked||(!cfg.Update&&(todo.Count>0||scaled.Count>0)))throw new Exception(T("Review conflicts before applying.","راجع التعارضات قبل التنفيذ.")+"\n"+string.Join("\n",report));
  if(todo.Count>0&&interactive&&TaskDialog.Show(GridVersion.Title,string.Join("\n",report)+T("\nMove or rename matching grids? Check constraints and dimensions.","\nتطبيق النقل أو إعادة التسمية؟ راجع القيود والأبعاد."),TaskDialogCommonButtons.Yes|TaskDialogCommonButtons.Cancel,TaskDialogResult.Cancel)!=TaskDialogResult.Yes)throw new OperationCanceledException();
+ if(scaled.Count>0){
+ if(interactive&&TaskDialog.Show(GridVersion.Title,string.Join("\n",report)+T("\nDivide positions and lengths by 1000? This may move dependent elements. Use a copy.","\nتصحيح مواضع وأطوال المحاور بالقسمة على ١٠٠٠؟ قد تتحرك العناصر المرتبطة. استخدم نسخة."),TaskDialogCommonButtons.Yes|TaskDialogCommonButtons.Cancel,TaskDialogResult.Cancel)!=TaskDialogResult.Yes)throw new OperationCanceledException();
+ foreach(var pair in scaled){
+ var g=pair.grid;
+ // Shorten on the existing datum before translating it. Keep the view plane and orientation.
+ var line=g.GetCurvesInView(DatumExtentType.Model,repairPlan).Single();
+ var a=line.GetEndPoint(0);var b=line.GetEndPoint(1);
+ var mid=(a+b)*.5;
+ var half=(b-a).Normalize()*(Point(pair.row,1).DistanceTo(Point(pair.row,3))*.5);
+ try{g.SetCurveInView(DatumExtentType.Model,repairPlan,Line.CreateBound(mid-half,mid+half));}
+ catch(Autodesk.Revit.Exceptions.ArgumentException ex){throw new InvalidOperationException(g.Name+" • "+T("Could not resize the datum","تعذر تصحيح طول المحور"),ex);}
+ }
+ d.Regenerate();
+ foreach(var pair in scaled){
+ var target=(Point(pair.row,1)+Point(pair.row,3))*.5;
+ ElementTransformUtils.MoveElement(d,pair.grid.Id,target-XY(pair.grid.Curve.Evaluate(.5,true)));
+ }
+ d.Regenerate();
+ foreach(var pair in scaled)if(!Same(pair.grid.Curve,pair.row,Math.Min(tol,.0001)))throw new InvalidOperationException(pair.grid.Name+T(" • verification failed"," • فشل التحقق من التصحيح"));
+ }
  foreach(var act in todo)act();
  if(add.Count>0)Grids.CreateConfigured(d,add.ToArray(),cfg.Bubbles);d.Regenerate();
  if(cfg.ElevationEnds)Elevations.Align(d,names,report,cfg.ElevationHeads);
@@ -140,10 +178,10 @@ public static class Model {
  var dim=d.Create.NewDimension(view,line,refs);
  if(cfg.Sheet){
  if(ajDim==null){
- var basis=dim.DimensionType;var label="AJ Grid 2.5 mm - "+basis.Id;
+ var basis=dim.DimensionType;var label="AJ Grid 3.25 mm - "+basis.Id;
  ajDim=All<DimensionType>(d).FirstOrDefault(t=>t.Name==label);
  if(ajDim==null){ajDim=(DimensionType)basis.Duplicate(label);var size=ajDim.get_Parameter(BuiltInParameter.TEXT_SIZE);
- if(size!=null&&!size.IsReadOnly)size.Set(2.5/304.8);}
+ if(size!=null&&!size.IsReadOnly)size.Set(3.25/304.8);}
  }
  dim.ChangeTypeId(ajDim.Id);
  }
@@ -167,6 +205,29 @@ public static class Model {
  for(int i=0;i<4;i++){var size=vp.GetBoxOutline().MaximumPoint-vp.GetBoxOutline().MinimumPoint;
  double k=Math.Max(size.X/(box.Max.U-box.Min.U),size.Y/(box.Max.V-box.Min.V));if(k<.80)break;
  view.Scale=(int)Math.Ceiling(view.Scale*k/.75/5)*5;d.Regenerate();vp.SetBoxCenter(center);}
+ // Fit the title only after the view has reached its final paper scale.
+ d.Regenerate();vp.SetBoxCenter(center);d.Regenerate();
+ var lengthProperty=typeof(Viewport).GetProperty("LabelLineLength");
+ var offsetProperty=typeof(Viewport).GetProperty("LabelOffset");
+ if(lengthProperty?.CanWrite==true&&offsetProperty?.CanWrite==true){
+ var bounds=vp.GetBoxOutline();
+ double limit=Math.Min(bounds.MaximumPoint.X,box.Min.U+.81*(box.Max.U-box.Min.U));
+ double titleLength=Math.Min(145/304.8,limit-bounds.MinimumPoint.X-12/304.8);
+ if(titleLength>0){
+ offsetProperty.SetValue(vp,new XYZ(0,-8/304.8,0));
+ lengthProperty.SetValue(vp,titleLength);
+ d.Regenerate();
+ var labelBounds=vp.GetLabelOutline();
+ if(labelBounds!=null&&labelBounds.MaximumPoint.X>limit){
+ double shift=labelBounds.MaximumPoint.X-limit;
+ if(shift<titleLength)lengthProperty.SetValue(vp,titleLength-shift);
+ }
+ }
+ }else{
+ // Older versions generate the default title length at viewport creation.
+ d.Delete(vp.Id);d.Regenerate();
+ vp=Viewport.Create(d,sheet.Id,view.Id,center);
+ }
  report.Add(sheet.SheetNumber+" • 1:"+view.Scale);}
  }
  return string.Join("\n",report);

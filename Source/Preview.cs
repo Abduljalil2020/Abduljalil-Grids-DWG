@@ -44,6 +44,7 @@ public partial class Preview:F.Form{
  foreach(var box in new[]{options,unit,origin})box.DropDownStyle=F.ComboBoxStyle.DropDownList;
  Add(options,16,39,590,30);Add(unit,618,39,194,30);Add(origin,826,39,209,30);
  unit.Items.AddRange(new object[]{"Metres","Millimetres","Centimetres","Inches","Feet"});
+ if(grid&&data.Unit=="4")unit.SelectedIndex=1;
  if(grid){options.Items.AddRange(scan.Plans.Cast<object>().ToArray());origin.Items.AddRange(new object[]{"Centre on internal origin","Keep DWG coordinates"});origin.SelectedIndex=0;}
  else options.Items.AddRange(data.Sections.Cast<object>().ToArray());
  if(!grid&&options.Items.Count==0)throw new Exception("No vertical dimension chain found. Use a section with native vertical DIMENSION entities.");
@@ -134,6 +135,10 @@ public partial class Preview:F.Form{
  for(int j=1;j<a.P.Count;j++){var p=a.P[j-1];var q=a.P[j];rows.Add(new[]{name,S((p.X-Center.X)*Scale),S((p.Y-Center.Y)*Scale),S((q.X-Center.X)*Scale),S((q.Y-Center.Y)*Scale),a.Bulges[j-1].ToString("R",CultureInfo.InvariantCulture)});}
  }
  if(rows.Count==0){F.MessageBox.Show(T("Choose units and select at least one row.","اختر الوحدة وحدد محورًا واحدًا على الأقل."));return;}
+ if(grid&&scan.Unit=="4"&&unit.SelectedIndex!=1){
+ var msg=T("DWG header indicates millimetres. Your selection gives ","ملف الكاد يشير إلى الملليمتر. الأبعاد بالوحدة المختارة ")+S(Plan.W*Scale)+" × "+S(Plan.H*Scale)+T(" m. Continue with this override?"," متر. هل تريد تجاهل وحدة الملف والمتابعة؟");
+ if(F.MessageBox.Show(msg,GridVersion.Title,F.MessageBoxButtons.YesNo,F.MessageBoxIcon.Warning,F.MessageBoxDefaultButton.Button2)!=F.DialogResult.Yes)return;
+ }
  if(gap&&F.MessageBox.Show(T("Include the inferred straight connection across the orange gap?","هل تريد توصيل الفجوة البرتقالية بخط مستقيم؟"),T("Check DWG","مراجعة الكاد"),F.MessageBoxButtons.YesNo,F.MessageBoxIcon.Warning,F.MessageBoxDefaultButton.Button2)!=F.DialogResult.Yes)return;
  Rows=rows.ToArray();
  if(Settings.Export){

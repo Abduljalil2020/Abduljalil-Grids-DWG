@@ -4,11 +4,13 @@
 
 Create editable Revit grids from a DWG drawing. Preview the layout, check names and placement, then choose which grids to create.
 
-**[Download for Windows · v2.0.0](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.0/AJ-GRIDS-v2.0.0-Setup.exe)** · [Verify SHA-256](SHA256SUMS.txt)
+**[Download for Windows · v2.0.1](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.1/AJ-GRIDS-v2.0.1-Setup.exe)** · [Verify SHA-256](SHA256SUMS.txt)
 
-[Standalone DWG exporter · v2.0.0](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.0/AJ-GRIDS-v2.0.0-Exporter.exe)
+[Standalone DWG exporter · v2.0.1](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.1/AJ-GRIDS-v2.0.1-Exporter.exe)
 
-## What's new in v2.0.0
+## What's new in v2.0.1
+
+Clean DWG exports now use red centre lines on the **Axes** layer. A millimetre DWG header preselects millimetres. The update workflow can repair matching straight grids imported at 1,000 times the intended size. New grid sheets use 3.25 mm dimension text and a shorter viewport title on supported versions.
 
 Choose source layers, drag across a group to select grids, check duplicates and rename selected axes. Use **Output & sheets** to compare with Revit, update matching straight grids, generate a dimensioned sheet or export a clean DWG. The standalone exporter requires AutoCAD Core Console and the standard acadiso.dwt template.
 
