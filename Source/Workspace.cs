@@ -134,7 +134,7 @@ public partial class Preview {
  void OutputOptions(){
  using var f=Dialog(T("Output and review","الإخراج والمراجعة"),524);
  var mode=Put(f,new F.ComboBox{DropDownStyle=F.ComboBoxStyle.DropDownList},18,15,620);
- mode.Items.AddRange(new[]{T("Revit only","ريفيت فقط"),T("Clean DWG only","كاد نظيف فقط"),T("Revit + clean DWG","ريفيت وكاد نظيف")});mode.SelectedIndex=Settings.Only?1:Settings.Export?2:0;
+ mode.Items.AddRange(new[]{T("Revit only","ريفيت فقط"),T("Clean DWG only • red Axes","كاد نظيف فقط • المحاور حمراء على طبقة Axes"),T("Revit + clean DWG • red Axes","ريفيت وكاد نظيف • المحاور حمراء على طبقة Axes")});mode.SelectedIndex=Settings.Only?1:Settings.Export?2:0;
  F.CheckBox Check(string en,string ar,int y,bool v)=>Put(f,new F.CheckBox{Text=T(en,ar),Checked=v},18,y,620);
  var labels=Check("DWG • bubbles and names","كاد • الدوائر والتسميات",55,Settings.Labels);
  var dims=Check("DWG • chain and overall dimensions","كاد • الأبعاد المتسلسلة والإجمالية",90,Settings.CadDims);

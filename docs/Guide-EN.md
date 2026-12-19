@@ -1,8 +1,15 @@
 # AJ GRIDS | User guide
 
-[Arabic guide](Guide-AR.md) · [Download installer v2.0.0](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.0/AJ-GRIDS-v2.0.0-Setup.exe)
+[Arabic guide](Guide-AR.md) · [Download installer v2.0.1](https://github.com/Abduljalil2020/Abduljalil-Grids-DWG/releases/download/v2.0.1/AJ-GRIDS-v2.0.1-Setup.exe)
 
-## Review a drawing in v2.0.0
+## Changes in v2.0.1
+
+- A DWG with INSUNITS 4 starts in millimetres. Verify a known distance before accepting a unit override.
+- Choose **Clean DWG only** or **Revit + clean DWG**. Grid lines inherit red (ACI 1) from **Axes**. Enable bubbles, names and dimensions as needed. These use GRID-BUBBLE, GRID-TEXT and GRID-DIM. Use a colour plot style to preserve red in PDF.
+- For a 1,000× oversize import, open a plan in a copy and verify units and placement. Compare first. Then disable comparison, enable **Update matched straight grids** and review the confirmation. Select at least two matching straight grids with the same scaling error about the internal origin. Pinned and grouped grids remain protected. Check dependent elements after correction.
+- New sheets use 3.25 mm dimension text. Where supported, the viewport title line is sized after scaling and capped at 145 mm.
+
+## Review a drawing in v2.0.1
 
 You can use a foundation plan with other geometry. Keep the grid labels in matching circles at both ends. Auto Detect groups intersecting axes and can combine axes from separate layers. If several plans appear, compare their coordinates and overall dimensions with the DWG. Hover over **Source / parts** to check the original layer.
 
@@ -13,12 +20,12 @@ Set the group, unit and placement before editing names. Changing any of these re
 ## Install or update
 
 1. Close Revit. If you have an earlier standalone version, follow the removal steps below first. The installer preserves existing installations.
-2. Run `AJ-GRIDS-v2.0.0-Setup.exe`. The installer is unsigned. Verify the download against [SHA256SUMS.txt](../SHA256SUMS.txt).
+2. Run `AJ-GRIDS-v2.0.1-Setup.exe`. The installer is unsigned. Verify the download against [SHA256SUMS.txt](../SHA256SUMS.txt).
 3. Select your Revit versions and click **Install selected**. Select a year manually if Revit is installed in a custom folder.
 
 ## Create grids
 
-1. Open an editable project in Revit. Choose **Add-Ins → External Tools → AJ GRIDS v2.0.0** and select the DWG file.
+1. Open an editable project in Revit. Choose **Add-Ins → External Tools → AJ GRIDS v2.0.1** and select the DWG file.
 2. In **Grid group**, check the layer, grid count and extents to identify the right plan.
 3. Set **DWG unit** to the actual drawing unit. For example, a known 6 m bay drawn as 6000 units needs **Millimetres**.
 4. Under **Placement**, choose **Centre on internal origin** to center the group, or **Keep DWG coordinates** to preserve the source coordinates. Check alignment with any existing model elements.
@@ -46,7 +53,7 @@ Close Revit, run the installer, select the years to remove, click **Uninstall se
 
 ### Grid bubbles and elevations
 
-Open **Add-Ins → AJ GRIDS v2.0.0**, select a DWG and open **Output & sheets**. Choose **Revit only** or **Revit + clean DWG** for model changes.
+Open **Add-Ins → AJ GRIDS v2.0.1**, select a DWG and open **Output & sheets**. Choose **Revit only** or **Revit + clean DWG** for model changes.
 
 | Control | Choices | Default |
 |---|---|---|

@@ -25,3 +25,10 @@ if($SourceFile){
  "PASS filtered layers 20, safe selection $full, partial window $partial"
  }finally{$f.Dispose()}
 }
+$mm=[DirectCad.Scan]::new([string[]]@('4','LINE|X||||0,0|0,10000||||','CIRCLE|B||||0,0||||200|','TEXT|T|A|||0,0|||||'),$true,$true,$false)
+$preview=[DirectCad.Preview]::new($mm,$true,'Metric.dwg')
+try{
+ $units=$preview.GetType().GetField('unit',36).GetValue($preview)
+ if($units.SelectedIndex -ne 1){throw 'INSUNITS 4 must select millimetres'}
+ 'PASS millimetre default'
+}finally{$preview.Dispose()}
